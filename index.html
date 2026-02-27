@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Këpuctaria Agimi</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{
+margin:0;
+font-family:Arial, sans-serif;
+background:#f2f7fb;
+}
+
+header{
+background:linear-gradient(135deg,#3da5d9,#1e6fa8);
+padding:60px 20px;
+text-align:center;
+color:white;
+}
+
+header img{
+width:170px;
+height:170px;
+border-radius:50%;
+background:white;
+padding:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+.container{
+max-width:900px;
+margin:auto;
+padding:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+margin:20px 0;
+border-radius:12px;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+input{
+width:100%;
+padding:12px;
+margin:10px 0;
+border-radius:8px;
+border:1px solid #ccc;
+}
+
+button{
+background:#3da5d9;
+color:white;
+border:none;
+padding:12px 20px;
+border-radius:8px;
+cursor:pointer;
+font-weight:bold;
+}
+
+button:hover{
+background:#2b8cc4;
+}
+
+.hidden{
+display:none;
+}
+
+.listaCard{
+background:#eaf6ff;
+padding:15px;
+margin:10px 0;
+border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<img src="https://i.postimg.cc/NfW77b88/Kepuctaria_Agimi.png">
+<h1>KËPUCTARIA AGIMI</h1>
+<p>Pastro & Shkëlqo • Since 1908</p>
+</header>
+
+<div class="container">
+
+<div class="card" id="loginDiv">
+<h2>🔐 Login Admin</h2>
+<input type="password" id="password" placeholder="Password">
+<button onclick="login()">Hyr</button>
+</div>
+
+<div id="adminPanel" class="hidden">
+
+<div class="card">
+<h2>📋 Regjistro Klient</h2>
+
+<input type="text" id="emri" placeholder="Emri">
+<input type="text" id="mbiemri" placeholder="Mbiemri">
+
+<input type="text" id="telefoni"
+placeholder="Nr Telefonit (9 shifra)"
+maxlength="9"
+oninput="this.value = this.value.replace(/[^0-9]/g,'').slice(0,9)">
+
+<input type="date" id="data">
+<input type="time" id="ora">
+
+<button onclick="regjistro()">Regjistro</button>
+</div>
+
+<div class="card">
+<h2>📂 Lista e Klientëve</h2>
+<button onclick="toggleLista()">Shfaq / Fshih</button>
+<button onclick="eksporto()">📤 Eksporto PDF</button>
+<p id="total"></p>
+<div id="lista"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+let klientet = JSON.parse(localStorage.getItem("klientet")) || [];
+
+function ruaj(){
+localStorage.setItem("klientet", JSON.stringify(klientet));
+}
+
+function login(){
+if(document.getElementById("password").value === "admin123"){
+document.getElementById("loginDiv").classList.add("hidden");
+document.getElementById("adminPanel").classList.remove("hidden");
+}
+else{
+alert("Password gabim!");
+}
+}
+
+function formatDate(d){
+let p=d.split("-");
+return p[2]+"-"+p[1]+"-"+p[0];
+}
+
+function regjistro(){
+
+let emri=document.getElementById("emri").value;
+let mbiemri=document.getElementById("mbiemri").value;
+let telefoni=document.getElementById("telefoni").value;
+let data=document.getElementById("data").value;
+let ora=document.getElementById("ora").value;
+
+if(!emri||!mbiemri||!telefoni||!data||!ora){
+alert("Plotëso të gjitha fushat!");
+return;
+}
+
+if(telefoni.length !== 9){
+alert("Nr duhet sakt 9 shifra!");
+return;
+}
+
+let datetime=new Date(data+"T"+ora);
+let fshirja=datetime.getTime()+2*60*60*1000;
+
+klientet.push({
+emri,
+mbiemri,
+telefoni,
+data:formatDate(data),
+ora,
+fshirja
+});
+
+ruaj();
+shfaq();
+alert("Klienti u regjistru!");
+}
+
+function shfaq(){
+
+let tani=Date.now();
+klientet=klientet.filter(k=>k.fshirja>tani);
+ruaj();
+
+let lista=document.getElementById("lista");
+lista.innerHTML="";
+
+klientet.forEach(k=>{
+lista.innerHTML+=`
+<div class="listaCard">
+<b>${k.emri} ${k.mbiemri}</b><br>
+📞 ${k.telefoni}<br>
+📅 ${k.data} ⏰ ${k.ora}
+</div>`;
+});
+
+document.getElementById("total").innerHTML=
+"Totali: "+klientet.length;
+}
+
+function toggleLista(){
+document.getElementById("lista").classList.toggle("hidden");
+shfaq();
+}
+
+function eksporto(){
+const {jsPDF}=window.jspdf;
+const doc=new jsPDF();
+let y=10;
+
+klientet.forEach(k=>{
+doc.text(`${k.emri} ${k.mbiemri} - ${k.telefoni} - ${k.data} ${k.ora}`,10,y);
+y+=10;
+});
+
+doc.save("klientet.pdf");
+}
+
+setInterval(shfaq,60000);
+shfaq();
+
+</script>
+
+</body>
+</html>
